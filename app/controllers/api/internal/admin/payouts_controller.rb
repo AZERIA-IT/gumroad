@@ -3,9 +3,12 @@
 class Api::Internal::Admin::PayoutsController < Api::Internal::Admin::BaseController
   SCHEDULED_PAYOUTS_DEFAULT_LIMIT = 20
   SCHEDULED_PAYOUTS_MAX_LIMIT = 50
+  PAYOUT_CONTEXT_RECENT_LIMIT = 5
+  PAYOUT_CONTEXT_SCHEDULED_LIMIT = 5
   private_constant :SCHEDULED_PAYOUTS_DEFAULT_LIMIT, :SCHEDULED_PAYOUTS_MAX_LIMIT
+  private_constant :PAYOUT_CONTEXT_RECENT_LIMIT, :PAYOUT_CONTEXT_SCHEDULED_LIMIT
 
-  before_action :fetch_user_for_read, only: [:list]
+  before_action :fetch_user_for_read, only: [:list, :context]
   before_action :fetch_user_for_write, only: [:pause, :resume, :issue]
   before_action :fetch_scheduled_payout, only: [:scheduled_execute, :scheduled_cancel]
 
@@ -20,6 +23,30 @@ class Api::Internal::Admin::PayoutsController < Api::Internal::Admin::BaseContro
       next_payout_date: @user.next_payout_date,
       balance_for_next_payout: @user.formatted_balance_for_next_payout_date,
       payout_note:
+    }
+  end
+
+  def context
+    recent_payouts = @user.payments.includes(:bank_account)
+                          .order(created_at: :desc)
+                          .limit(PAYOUT_CONTEXT_RECENT_LIMIT)
+                          .to_a
+    scheduled_payouts = ScheduledPayout.where(user: @user)
+                                      .where(status: ["pending", "flagged"])
+                                      .order(id: :desc)
+                                      .limit(PAYOUT_CONTEXT_SCHEDULED_LIMIT)
+    last_successful_payout = @user.payments.completed.order(created_at: :desc).first
+    last_failed_payout = @user.payments.failed.order(created_at: :desc).first
+
+    render json: {
+      success: true,
+      user_id: @user.external_id,
+      payout_status: serialize_payout_status(@user),
+      recent_payouts: recent_payouts.map { serialize_payout_context(_1) },
+      recent_payout_state_counts: recent_payouts.map(&:state).tally,
+      last_successful_payout: serialize_payout_context(last_successful_payout),
+      last_failed_payout: serialize_payout_context(last_failed_payout),
+      scheduled_payouts: scheduled_payouts.map { serialize_scheduled_payout_context(_1) }
     }
   end
 
@@ -197,6 +224,49 @@ class Api::Internal::Admin::PayoutsController < Api::Internal::Admin::BaseContro
 
     def serialize_scheduled_payout(scheduled_payout)
       Admin::ScheduledPayoutPresenter.new(scheduled_payout:).props
+    end
+
+    def serialize_payout_status(user)
+      {
+        payouts_paused: user.payouts_paused?,
+        payouts_paused_by_admin: user.payouts_paused_by_source == User::PAYOUT_PAUSE_SOURCE_ADMIN,
+        payouts_paused_by_user: user.payouts_paused_by_user?,
+        payout_pause_source: user.payouts_paused_by_source,
+        next_payout_date: user.next_payout_date,
+        balance_for_next_payout: user.formatted_balance_for_next_payout_date,
+        payout_note: user.comments.with_type_payout_note.where(author_id: GUMROAD_ADMIN_ID).last&.content
+      }
+    end
+
+    def serialize_payout_context(payment)
+      return nil if payment.blank?
+
+      {
+        external_id: payment.external_id,
+        amount_cents: payment.amount_cents,
+        currency: payment.currency,
+        state: payment.state,
+        processor: payment.processor,
+        payout_period_end_date: payment.payout_period_end_date,
+        created_at: payment.created_at.as_json,
+        updated_at: payment.updated_at.as_json,
+        arrival_date: payment.arrival_date,
+        payout_type: payment.payout_type,
+        failure_reason: payment.humanized_failure_reason,
+        bank_account_visual: payment.bank_account&.account_number_visual
+      }
+    end
+
+    def serialize_scheduled_payout_context(scheduled_payout)
+      {
+        external_id: scheduled_payout.external_id,
+        action: scheduled_payout.action,
+        status: scheduled_payout.status,
+        delay_days: scheduled_payout.delay_days,
+        scheduled_at: scheduled_payout.scheduled_at,
+        payout_amount_cents: scheduled_payout.payout_amount_cents,
+        created_at: scheduled_payout.created_at
+      }
     end
 
     def render_scheduled_payout_error(error)

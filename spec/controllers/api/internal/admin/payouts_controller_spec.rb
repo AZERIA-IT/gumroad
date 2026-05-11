@@ -96,6 +96,79 @@ describe Api::Internal::Admin::PayoutsController do
     end
   end
 
+  describe "POST context" do
+    include_examples "admin api authorization required", :post, :context
+
+    it "returns payout investigation context without unmasked payout identifiers" do
+      bank_account = create(:ach_account_stripe_succeed, user:)
+      payment = create(
+        :payment_completed,
+        user:,
+        created_at: 1.day.ago,
+        bank_account:,
+        payment_address: "seller-paypal@example.com"
+      )
+      failed_payment = create(
+        :payment_failed,
+        user:,
+        created_at: 2.days.ago,
+        processor: PayoutProcessorType::STRIPE,
+        failure_reason: Payment::FailureReason::CANNOT_PAY
+      )
+      create(:payment, user:, created_at: 3.days.ago)
+      scheduled_payout = create(:scheduled_payout, user:, status: "flagged")
+      create(:scheduled_payout, user:, status: "executed")
+      payout_note = "Payout paused while reviewing chargebacks"
+      user.add_payout_note(content: payout_note)
+      user.update!(payouts_paused_internally: true, payouts_paused_by: GUMROAD_ADMIN_ID)
+
+      allow_any_instance_of(User).to receive(:next_payout_date).and_return(Date.tomorrow)
+      allow_any_instance_of(User).to receive(:formatted_balance_for_next_payout_date).and_return("$50.00")
+
+      expect do
+        post :context, params: { user_id: user.external_id }
+      end.not_to change { AdminApiAuditLog.count }
+
+      expect(response).to have_http_status(:ok)
+      payload = response.parsed_body
+      expect(payload).to include("success" => true, "user_id" => user.external_id)
+      expect(payload["payout_status"]).to include(
+        "payouts_paused" => true,
+        "payouts_paused_by_admin" => true,
+        "payouts_paused_by_user" => false,
+        "payout_pause_source" => User::PAYOUT_PAUSE_SOURCE_ADMIN,
+        "next_payout_date" => Date.tomorrow.to_s,
+        "balance_for_next_payout" => "$50.00",
+        "payout_note" => payout_note
+      )
+      expect(payload["recent_payout_state_counts"]).to include("completed" => 1, "failed" => 1, "processing" => 1)
+      expect(payload["last_successful_payout"]).to include("external_id" => payment.external_id)
+      expect(payload["last_failed_payout"]).to include("external_id" => failed_payment.external_id, "failure_reason" => Payment::FailureReason::CANNOT_PAY)
+      expect(payload["scheduled_payouts"].map { _1["external_id"] }).to eq([scheduled_payout.external_id])
+
+      recent_payout = payload["recent_payouts"].find { _1["external_id"] == payment.external_id }
+      expect(recent_payout).to include(
+        "amount_cents" => payment.amount_cents,
+        "currency" => payment.currency,
+        "state" => payment.state,
+        "processor" => payment.processor,
+        "bank_account_visual" => "******6789"
+      )
+      expect(recent_payout).not_to have_key("paypal_email")
+      expect(recent_payout).not_to have_key("payment_address")
+      expect(recent_payout).not_to have_key("txn_id")
+      expect(recent_payout).not_to have_key("correlation_id")
+      expect(recent_payout).not_to have_key("stripe_transfer_id")
+    end
+
+    it "returns a bad request when email and user_id are missing" do
+      post :context
+
+      expect(response).to have_http_status(:bad_request)
+      expect(response.parsed_body).to eq({ success: false, message: "email or user_id is required" }.as_json)
+    end
+  end
+
   describe "POST pause" do
     include_examples "admin api authorization required", :post, :pause
 

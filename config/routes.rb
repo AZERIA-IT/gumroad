@@ -343,6 +343,7 @@ Rails.application.routes.draw do
           resources :payouts, only: [] do
             collection do
               post :list
+              post :context
               post :pause
               post :resume
               post :issue
