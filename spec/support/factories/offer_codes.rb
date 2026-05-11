@@ -25,6 +25,10 @@ FactoryBot.define do
       products { [] }
     end
 
+    trait :applies_to_renewals_only do
+      applies_to_renewals_only { true }
+    end
+
     factory :cancellation_discount_offer_code do
       is_cancellation_discount { true }
       duration_in_billing_cycles { 3 }

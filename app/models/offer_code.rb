@@ -12,6 +12,7 @@ class OfferCode < ApplicationRecord
 
   has_flags 1 => :is_cancellation_discount,
             2 => :created_via_cli,
+            3 => :applies_to_renewals_only,
             :column => "flags",
             :flag_query_mode => :bit_operator,
             check_for_column: false
@@ -200,6 +201,7 @@ class OfferCode < ApplicationRecord
         minimum_quantity:,
         duration_in_billing_cycles:,
         minimum_amount_cents:,
+        applies_to_renewals_only:,
       }
     )
   end

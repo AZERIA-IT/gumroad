@@ -2870,6 +2870,8 @@ class Purchase < ApplicationRecord
     end
 
     def offer_amount_off(purchase_min_price)
+      return 0 if offer_code&.applies_to_renewals_only? && !is_recurring_subscription_charge
+
       # For commissions, apply deposit purchase's offer code to its completion
       # purchase even if it has been soft deleted.
       original_offer_code(include_deleted: is_commission_completion_purchase?)

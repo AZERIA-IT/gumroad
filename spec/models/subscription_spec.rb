@@ -3710,6 +3710,31 @@ describe Subscription, :vcr do
       end
     end
 
+    context "when the subscription has a renewal-only offer code" do
+      let(:offer_code) { create(:offer_code, :applies_to_renewals_only, products: [product], amount_cents: 100) }
+
+      before do
+        subscription.original_purchase.update!(displayed_price_cents: 300, price_cents: 300)
+        subscription.original_purchase.create_purchase_offer_code_discount!(offer_code:, offer_code_amount: 100, offer_code_is_percent: false, pre_discount_minimum_price_cents: 300)
+      end
+
+      it "keeps the original purchase at full price" do
+        expect(subscription.original_purchase.minimum_paid_price_cents).to eq(300)
+      end
+
+      it "discounts renewal charges" do
+        expect(subscription.discount_applies_to_next_charge?).to eq(true)
+        expect(subscription.current_subscription_price_cents).to eq(200)
+      end
+
+      it "counts duration from the first discounted renewal" do
+        subscription.original_purchase.purchase_offer_code_discount.update!(duration_in_billing_cycles: 1)
+        create(:recurring_membership_purchase, link: product, subscription:, offer_code:, price_cents: 200)
+
+        expect(subscription.discount_applies_to_next_charge?).to eq(false)
+      end
+    end
+
     context "installment plans" do
       let!(:product) { create(:product, name: "Awesome product", user: seller, price_cents: 1000) }
       let!(:installment_plan) { create(:product_installment_plan, link: product, number_of_installments: 3) }

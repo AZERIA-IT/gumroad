@@ -533,8 +533,15 @@ describe OfferCode do
             minimum_quantity: 2,
             duration_in_billing_cycles: 1,
             minimum_amount_cents: 100,
+            applies_to_renewals_only: false,
           }
         )
+      end
+
+      it "includes when the discount applies only to renewals" do
+        offer_code.update!(applies_to_renewals_only: true)
+
+        expect(offer_code.discount[:applies_to_renewals_only]).to eq(true)
       end
     end
 
@@ -551,6 +558,7 @@ describe OfferCode do
             minimum_quantity: nil,
             duration_in_billing_cycles: nil,
             minimum_amount_cents: nil,
+            applies_to_renewals_only: false,
           }
         )
       end

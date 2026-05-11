@@ -55,6 +55,7 @@ describe OfferCodeDiscountComputingService do
           minimum_quantity: nil,
           duration_in_billing_cycles: nil,
           minimum_amount_cents: nil,
+          applies_to_renewals_only: false,
         },
       },
       product2.unique_permalink => {
@@ -66,6 +67,7 @@ describe OfferCodeDiscountComputingService do
           minimum_quantity: nil,
           duration_in_billing_cycles: nil,
           minimum_amount_cents: nil,
+          applies_to_renewals_only: false,
         },
       },
     )
@@ -86,6 +88,7 @@ describe OfferCodeDiscountComputingService do
           minimum_quantity: nil,
           duration_in_billing_cycles: nil,
           minimum_amount_cents: nil,
+          applies_to_renewals_only: false,
         },
       },
     )
@@ -104,6 +107,7 @@ describe OfferCodeDiscountComputingService do
           minimum_quantity: nil,
           duration_in_billing_cycles: nil,
           minimum_amount_cents: nil,
+          applies_to_renewals_only: false,
         },
       },
     )
@@ -124,6 +128,7 @@ describe OfferCodeDiscountComputingService do
           minimum_quantity: nil,
           duration_in_billing_cycles: nil,
           minimum_amount_cents: nil,
+          applies_to_renewals_only: false,
         },
       },
     )
@@ -144,6 +149,7 @@ describe OfferCodeDiscountComputingService do
           minimum_quantity: 2,
           duration_in_billing_cycles: nil,
           minimum_amount_cents: nil,
+          applies_to_renewals_only: false,
         },
       },
     )
@@ -164,6 +170,7 @@ describe OfferCodeDiscountComputingService do
           minimum_quantity: nil,
           duration_in_billing_cycles: 1,
           minimum_amount_cents: nil,
+          applies_to_renewals_only: false,
         },
       },
     )
@@ -176,6 +183,13 @@ describe OfferCodeDiscountComputingService do
 
     expect(result[:products_data]).to eq({})
     expect(result[:error_code]).to eq(:insufficient_times_of_use)
+  end
+
+  it "includes when an offer code applies only to renewals" do
+    offer_code.update!(applies_to_renewals_only: true)
+    result = OfferCodeDiscountComputingService.new(offer_code.code, products_data).process
+
+    expect(result[:products_data][product.unique_permalink][:discount][:applies_to_renewals_only]).to eq(true)
   end
 
   context "when offer code is not yet valid" do

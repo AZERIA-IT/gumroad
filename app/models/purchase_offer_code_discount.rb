@@ -10,4 +10,10 @@ class PurchaseOfferCodeDiscount < ApplicationRecord
   validates :pre_discount_minimum_price_cents, presence: true
 
   alias_attribute :duration_in_billing_cycles, :duration_in_months
+
+  def amount_off(price_cents)
+    return offer_code_amount unless offer_code_is_percent?
+
+    (price_cents * (offer_code_amount / 100.0)).round
+  end
 end

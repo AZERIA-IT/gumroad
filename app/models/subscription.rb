@@ -201,7 +201,7 @@ class Subscription < ApplicationRecord
       original_purchase.minimum_paid_price_cents
     else
       discount_applies_to_next_charge? ?
-        original_purchase.displayed_price_cents :
+        renewal_only_discounted_price_cents || original_purchase.displayed_price_cents :
         original_purchase.displayed_price_cents_before_offer_code(include_deleted: true)
     end
   end
@@ -897,10 +897,14 @@ class Subscription < ApplicationRecord
   def discount_applies_to_next_charge?
     return true if is_installment_plan
 
-    duration_in_billing_cycles = original_purchase.purchase_offer_code_discount&.duration_in_billing_cycles
+    discount = original_purchase.purchase_offer_code_discount
+    return false if original_purchase.offer_code&.applies_to_renewals_only? && purchases.successful.count.zero?
+
+    duration_in_billing_cycles = discount&.duration_in_billing_cycles
     return true if duration_in_billing_cycles.blank?
 
-    purchases.successful.count < duration_in_billing_cycles
+    discounted_successful_purchases_count = original_purchase.offer_code&.applies_to_renewals_only? ? purchases.successful.count - 1 : purchases.successful.count
+    discounted_successful_purchases_count < duration_in_billing_cycles
   end
 
   def cookie_key
@@ -936,6 +940,14 @@ class Subscription < ApplicationRecord
 
     def successful_purchases
       is_test_subscription ? purchases.test_successful : purchases.successful
+    end
+
+    def renewal_only_discounted_price_cents
+      discount = original_purchase.purchase_offer_code_discount
+      return unless original_purchase.offer_code&.applies_to_renewals_only? && discount.present?
+
+      discounted_price_cents = discount.pre_discount_minimum_price_cents - discount.amount_off(discount.pre_discount_minimum_price_cents)
+      [discounted_price_cents, 0].max * original_purchase.quantity
     end
 
     def last_successful_not_reversed_or_refunded_charge_at
