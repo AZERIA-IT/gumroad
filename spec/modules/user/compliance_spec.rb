@@ -738,6 +738,23 @@ describe User::Compliance do
     end
   end
 
+  describe "signed_up_from_madagascar?" do
+    it "returns true if from Madagascar" do
+      mg_creator = create(:user)
+      create(:user_compliance_info_empty, user: mg_creator, country: "Madagascar")
+      expect(mg_creator.signed_up_from_madagascar?).to be true
+      expect(mg_creator.compliance_country_has_states?).to be false
+    end
+  end
+
+  describe "country_supports_iban?" do
+    it "returns true for Madagascar because payouts require an MG IBAN" do
+      mg_creator = create(:user)
+      create(:user_compliance_info_empty, user: mg_creator, country: "Madagascar")
+      expect(mg_creator.country_supports_iban?).to be true
+    end
+  end
+
   describe "compliance_country_code" do
     describe "user with an alive compliance info" do
       before do

@@ -790,12 +790,17 @@ const BankAccountSection = ({
   ];
 
   const isGibraltar = user.country_code === "GI";
+  const isMadagascar = user.country_code === "MG";
   const nonIbanAccountNumberInputProps: Pick<
     React.ComponentPropsWithoutRef<"input">,
     "placeholder" | "maxLength" | "pattern" | "inputMode"
   > = isGibraltar
     ? { placeholder: "01234567", maxLength: 8, pattern: "[0-9]{8}", inputMode: "numeric" }
     : { placeholder: "1234567890" };
+  const ibanInputProps: Pick<React.ComponentPropsWithoutRef<"input">, "placeholder" | "maxLength" | "pattern"> =
+    isMadagascar
+      ? { placeholder: "MG4800005000011234567890123", maxLength: 27, pattern: "MG[0-9]{25}" }
+      : { placeholder: `${user.country_code || ""}1234567890` };
 
   const getRoutingNumberLabel = (countryCode: string) => {
     switch (true) {
@@ -2404,12 +2409,15 @@ const BankAccountSection = ({
                     <Input
                       type="text"
                       id={`${uid}-account-number`}
-                      placeholder={`${user.country_code || ""}1234567890`}
+                      {...ibanInputProps}
                       required
                       disabled={isFormDisabled}
                       aria-invalid={errorFieldNames.has("account_number")}
                       onChange={(evt) => updateBankAccount({ account_number: evt.target.value })}
                     />
+                    {isMadagascar ? (
+                      <FieldsetDescription>Must start with MG followed by 25 digits.</FieldsetDescription>
+                    ) : null}
                   </Fieldset>
                   <Fieldset state={errorFieldNames.has("account_number_confirmation") ? "danger" : undefined}>
                     <FieldsetTitle>
@@ -2418,12 +2426,15 @@ const BankAccountSection = ({
                     <Input
                       type="text"
                       id={`${uid}-confirm-account-number`}
-                      placeholder={`${user.country_code || ""}1234567890`}
+                      {...ibanInputProps}
                       required
                       disabled={isFormDisabled}
                       aria-invalid={errorFieldNames.has("account_number_confirmation")}
                       onChange={(evt) => updateBankAccount({ account_number_confirmation: evt.target.value })}
                     />
+                    {isMadagascar ? (
+                      <FieldsetDescription>Must start with MG followed by 25 digits.</FieldsetDescription>
+                    ) : null}
                   </Fieldset>
                 </>
               ) : (
@@ -2488,7 +2499,7 @@ const BankAccountSection = ({
                 )}
                 <Fieldset>
                   <FieldsetTitle>
-                    <Label htmlFor={`${uid}-saved-account-number`}>Account number</Label>
+                    <Label htmlFor={`${uid}-saved-account-number`}>{isMadagascar ? "IBAN" : "Account number"}</Label>
                   </FieldsetTitle>
                   <Input
                     id={`${uid}-saved-account-number`}

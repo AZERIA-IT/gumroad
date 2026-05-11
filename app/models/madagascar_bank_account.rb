@@ -50,6 +50,6 @@ class MadagascarBankAccount < BankAccount
 
     def validate_account_number
       return if ACCOUNT_NUMBER_FORMAT_REGEX.match?(account_number_decrypted)
-      errors.add :base, "The account number is invalid."
+      errors.add :base, "The IBAN is invalid. Enter an IBAN that starts with MG followed by 25 digits."
     end
 end

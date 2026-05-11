@@ -34,21 +34,29 @@ describe MadagascarBankAccount do
   end
 
   describe "#validate_account_number" do
-    it "allows records that match the required account number regex" do
+    it "allows records with a Madagascar IBAN" do
       expect(build(:madagascar_bank_account)).to be_valid
       expect(build(:madagascar_bank_account, account_number: "MG4800005000011234567890123")).to be_valid
+    end
+
+    it "rejects account numbers that are not Madagascar IBANs" do
+      error_message = "The IBAN is invalid. Enter an IBAN that starts with MG followed by 25 digits."
+
+      mg_bank_account = build(:madagascar_bank_account, account_number: "01234567890")
+      expect(mg_bank_account).to_not be_valid
+      expect(mg_bank_account.errors.full_messages.to_sentence).to eq(error_message)
 
       mg_bank_account = build(:madagascar_bank_account, account_number: "MG12345")
       expect(mg_bank_account).to_not be_valid
-      expect(mg_bank_account.errors.full_messages.to_sentence).to eq("The account number is invalid.")
+      expect(mg_bank_account.errors.full_messages.to_sentence).to eq(error_message)
 
       mg_bank_account = build(:madagascar_bank_account, account_number: "DE61109010140000071219812874")
       expect(mg_bank_account).to_not be_valid
-      expect(mg_bank_account.errors.full_messages.to_sentence).to eq("The account number is invalid.")
+      expect(mg_bank_account.errors.full_messages.to_sentence).to eq(error_message)
 
       mg_bank_account = build(:madagascar_bank_account, account_number: "8937040044053201300000")
       expect(mg_bank_account).to_not be_valid
-      expect(mg_bank_account.errors.full_messages.to_sentence).to eq("The account number is invalid.")
+      expect(mg_bank_account.errors.full_messages.to_sentence).to eq(error_message)
     end
   end
 end
