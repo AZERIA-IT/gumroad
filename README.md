@@ -14,6 +14,10 @@
   <a href="https://gumroad.com">Gumroad</a> is an e-commerce platform that enables creators to sell products directly to consumers. This repository contains the source code for the Gumroad web application.
 </p>
 
+<p align="center">
+  Prefer terminal workflows? Try the <a href="https://github.com/antiwork/gumroad-cli">Gumroad CLI</a> for managing products, sales, payouts, licenses, and more.
+</p>
+
 ## Table of Contents
 
 - [Getting Started](#getting-started)
