@@ -11,6 +11,9 @@ export const Navigation = () => (
         <a href="#api-intro">Introduction</a>
       </li>
       <li>
+        <a href="#api-cli">CLI</a>
+      </li>
+      <li>
         <a href="#api-authentication">Authentication</a>
       </li>
       <li>
