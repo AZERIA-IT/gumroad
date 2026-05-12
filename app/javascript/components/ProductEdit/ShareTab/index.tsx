@@ -1,4 +1,4 @@
-import { Link } from "@boxicons/react";
+import { CodeAlt, Copy, Link } from "@boxicons/react";
 import hands from "images/illustrations/hands.png";
 import * as React from "react";
 
@@ -22,7 +22,7 @@ import { useRunOnce } from "$app/components/useRunOnce";
 export const ShareTab = () => {
   const currentSeller = useCurrentSeller();
 
-  const { product, updateProduct, profileSections, taxonomies, isListedOnDiscover } = useProductEditContext();
+  const { id, product, updateProduct, profileSections, taxonomies, isListedOnDiscover } = useProductEditContext();
 
   const url = useProductUrl();
   const discoverUrl = useDiscoverUrl();
@@ -50,6 +50,7 @@ export const ShareTab = () => {
                 </Button>
               </CopyToClipboard>
             </div>
+            <CommandLineActions productId={id} />
           </section>
           <ProfileSectionsEditor
             sectionIds={product.section_ids}
@@ -108,6 +109,62 @@ export const ShareTab = () => {
         </form>
       </div>
     </Layout>
+  );
+};
+
+const CommandLineActions = ({ productId }: { productId: string }) => {
+  const setupCommand = "brew install antiwork/cli/gumroad\ngumroad auth login";
+  const actions = [
+    {
+      label: "Inspect product",
+      command: `gumroad products view ${productId}`,
+    },
+    {
+      label: "Review sales",
+      command: `gumroad sales list --product ${productId} --all`,
+    },
+    {
+      label: "Create launch code",
+      command: `gumroad offer-codes create --product ${productId} --name launch --percent-off 20`,
+    },
+  ];
+
+  return (
+    <div className="grid gap-4 border-t border-border pt-8">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="grid gap-1">
+          <h3>Command line</h3>
+          <small className="text-muted">
+            Product ID: <code>{productId}</code>
+          </small>
+        </div>
+        <CopyToClipboard text={setupCommand} copyTooltip="Copy CLI setup">
+          <Button>
+            <CodeAlt className="size-5" />
+            Copy setup
+          </Button>
+        </CopyToClipboard>
+      </header>
+      <div className="grid gap-3">
+        {actions.map(({ label, command }) => (
+          <div
+            key={command}
+            className="grid gap-3 rounded border border-border bg-active-bg p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+          >
+            <div className="grid min-w-0 gap-1">
+              <strong>{label}</strong>
+              <code className="overflow-x-auto text-sm whitespace-nowrap">{command}</code>
+            </div>
+            <CopyToClipboard text={command} copyTooltip={`Copy ${label.toLowerCase()} command`}>
+              <Button size="sm">
+                <Copy className="size-5" />
+                Copy
+              </Button>
+            </CopyToClipboard>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 };
 
